@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BizLens — Analytics Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f0f2f8;--surface:#fff;--border:#e4e7f0;--border2:#cdd2e1;
+  --text:#111827;--text2:#374151;--muted:#6b7280;
+  --accent:#3b6ff6;--accent2:#2554d4;--green:#059669;--red:#dc2626;
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --shadow2:0 4px 12px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.06);
+  --r:14px;--rsm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;min-height:100vh;}
+ 
+/* ── Pages ── */
+.page{display:none;min-height:100vh;}
+.page.active{display:flex;}
+ 
+/* ── Shared Shell ── */
+.shell{display:flex;min-height:100vh;width:100%;}
+.sidebar{width:240px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;}
+.brand{padding:22px 22px 18px;border-bottom:1px solid var(--border);}
+.brand-row{display:flex;align-items:center;gap:10px;margin-bottom:3px;}
+.brand-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3b6ff6,#7c3aed);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(59,111,246,.35);}
+.brand-icon svg{width:17px;height:17px;}
+.brand-name{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.03em;}
+.brand-name span{color:var(--accent);}
+.brand-tag{font-size:10px;color:var(--muted);font-family:var(--mono);padding-left:44px;}
+.nav-sec{padding:14px 10px 6px;}
+.nav-lbl{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:0 12px 8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;border-radius:var(--rsm);margin-bottom:1px;}
+.nav-item:hover{color:var(--text2);background:rgba(0,0,0,.04);}
+.nav-item.active{color:var(--accent);background:rgba(59,111,246,.09);}
+.nav-icon{width:16px;height:16px;flex-shrink:0;}
+.nav-divider{height:1px;background:var(--border);margin:10px 12px;}
+.nav-candidates{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:13px;font-weight:600;color:#fff;cursor:pointer;transition:all .15s;border-radius:var(--rsm);margin:8px 10px;background:linear-gradient(135deg,var(--accent),#7c3aed);box-shadow:0 2px 8px rgba(59,111,246,.3);}
+.nav-candidates:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 4px 14px rgba(59,111,246,.4);}
+.sidebar-btm{margin-top:auto;padding:14px;border-top:1px solid var(--border);}
+.live-card{background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1px solid #a7f3d0;border-radius:var(--rsm);padding:13px 15px;}
+.live-row{display:flex;align-items:center;gap:7px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(5,150,105,.4);}50%{opacity:.7;box-shadow:0 0 0 5px rgba(5,150,105,0);}}
+.live-lbl{font-size:12px;font-weight:600;color:var(--green);}
+.live-time{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono);}
+ 
+/* ── Main ── */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:66px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;}
+.tb-left{display:flex;flex-direction:column;}
+.page-title{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.2;}
+.page-sub{font-size:11px;color:var(--muted);}
+.tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.co-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:20px;border:1.5px solid var(--border2);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--text2);background:var(--surface);user-select:none;}
+.co-chip:hover{border-color:var(--accent);}
+.co-chip.off{opacity:.38;}
+.co-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.chip-x{width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:8px;background:var(--border);color:var(--muted);transition:all .12s;cursor:pointer;flex-shrink:0;margin-left:1px;}
+.chip-x:hover{background:#fee2e2;color:var(--red);}
+.btn-add{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;background:var(--accent);color:#fff;border:none;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .15s;white-space:nowrap;box-shadow:0 2px 8px rgba(59,111,246,.25);}
+.btn-add:hover{background:var(--accent2);transform:translateY(-1px);}
+.btn-back{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;background:transparent;color:var(--muted);border:1.5px solid var(--border2);font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .15s;}
+.btn-back:hover{color:var(--text);border-color:var(--border2);background:var(--bg);}
+ 
+/* ── Content ── */
+.content{padding:28px 32px 52px;flex:1;}
+.section{margin-bottom:26px;}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sec-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;}
+ 
+/* ── KPI ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 20px 18px;box-shadow:var(--shadow);transition:all .2s;position:relative;overflow:hidden;}
+.kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card:hover{box-shadow:var(--shadow2);transform:translateY(-2px);}
+.kpi-hd{display:flex;align-items:center;gap:9px;margin-bottom:14px;}
+.kpi-av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.kpi-co{font-size:12px;font-weight:600;color:var(--text2);}
+.kpi-val{font-size:27px;font-weight:700;letter-spacing:-.04em;color:var(--text);font-family:var(--mono);line-height:1;}
+.kpi-unit{font-size:14px;font-weight:400;color:var(--muted);}
+.kpi-ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+.kpi-lbl{font-size:11px;color:var(--muted);}
+.kpi-badge{font-size:10px;font-weight:700;font-family:var(--mono);padding:2px 7px;border-radius:5px;}
+.kpi-badge.up{color:var(--green);background:#d1fae5;}
+.kpi-badge.dn{color:var(--red);background:#fee2e2;}
+.kpi-badge.neutral{color:#d97706;background:#fef3c7;}
+ 
+/* ── Animated KPI counter ── */
+.kpi-val{font-size:27px;font-weight:700;letter-spacing:-.04em;color:var(--text);font-family:var(--mono);line-height:1;transition:color .3s;}
+@keyframes kpi-pop{0%{transform:scale(.85);opacity:0;}60%{transform:scale(1.06);}100%{transform:scale(1);opacity:1;}}
+.kpi-card.pop .kpi-val{animation:kpi-pop .45s cubic-bezier(.4,0,.2,1) both;}
+ 
+/* ── KPI card top accent bar per performance ── */
+.kpi-card.perf-high::after{background:linear-gradient(90deg,var(--green),#34d399);}
+.kpi-card.perf-mid::after{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.kpi-card.perf-low::after{background:linear-gradient(90deg,var(--red),#f87171);}
+ 
+/* ── Radar chart glow ring on hover ── */
+.chart-wrap canvas{transition:filter .3s;}
+.chart-wrap:hover canvas{filter:drop-shadow(0 0 18px rgba(59,111,246,.18));}
+ 
+/* ── Chart card smooth fade on data update ── */
+@keyframes chart-fade{from{opacity:.5;transform:scale(.985);}to{opacity:1;transform:scale(1);}}
+.chart-card.refreshing canvas{animation:chart-fade .4s cubic-bezier(.4,0,.2,1) both;}
+ 
+/* ── Sparkline card hover lift ── */
+.panel{transition:box-shadow .2s,transform .2s;}
+.panel:hover{box-shadow:var(--shadow2);transform:translateY(-2px);}
+ 
+/* ── Head-to-Head Panel ── */
+.h2h-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);margin-bottom:26px;}
+.h2h-selectors{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-bottom:24px;}
+.h2h-select-wrap{display:flex;flex-direction:column;gap:6px;}
+.h2h-select-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;}
+.h2h-select{width:100%;padding:10px 36px 10px 14px;border:1.5px solid var(--border2);border-radius:var(--rsm);font-size:14px;font-weight:600;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;cursor:pointer;transition:border-color .15s,box-shadow .15s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.h2h-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,111,246,.1);}
+.h2h-vs{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;font-size:11px;font-weight:800;font-family:var(--mono);letter-spacing:.05em;box-shadow:0 2px 10px rgba(59,111,246,.35);flex-shrink:0;margin:0 auto;}
+.h2h-empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;}
+.h2h-empty svg{display:block;margin:0 auto 12px;opacity:.3;}
+.h2h-header{display:grid;grid-template-columns:1fr 180px 1fr;gap:0;border-radius:10px;overflow:hidden;margin-bottom:2px;}
+.h2h-co-header{padding:14px 18px;display:flex;align-items:center;gap:10px;}
+.h2h-co-header.left{background:linear-gradient(135deg,rgba(59,111,246,.07),rgba(59,111,246,.03));border-radius:10px 0 0 10px;}
+.h2h-co-header.right{background:linear-gradient(135deg,rgba(124,58,237,.07),rgba(124,58,237,.04));border-radius:0 10px 10px 0;justify-content:flex-end;flex-direction:row-reverse;}
+.h2h-co-av{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;}
+.h2h-co-info{display:flex;flex-direction:column;}
+.h2h-co-name{font-size:15px;font-weight:700;color:var(--text);}
+.h2h-co-score{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.h2h-mid-label{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;padding:0 8px;}
+.h2h-rows{display:flex;flex-direction:column;gap:3px;margin-top:10px;}
+.h2h-row{display:grid;grid-template-columns:1fr 180px 1fr;gap:0;align-items:center;border-radius:8px;padding:10px 0;transition:background .15s;}
+.h2h-row:hover{background:rgba(59,111,246,.03);}
+.h2h-cell{padding:0 18px;}
+.h2h-cell.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px;}
+.h2h-param-name{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:center;white-space:nowrap;}
+.h2h-param-note{font-size:9px;color:var(--muted);opacity:.7;text-align:center;margin-top:1px;}
+.h2h-val-wrap{display:flex;flex-direction:column;gap:3px;}
+.h2h-val{font-size:18px;font-weight:700;font-family:var(--mono);letter-spacing:-.03em;color:var(--text);}
+.h2h-val.winner{color:var(--green);}
+.h2h-val.loser{color:var(--muted);}
+.h2h-cell.right-cell{display:flex;flex-direction:column;align-items:flex-end;}
+.h2h-bar-row{display:flex;align-items:center;gap:6px;}
+.h2h-bar-wrap{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.h2h-bar{height:5px;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.h2h-diff-badge{font-size:10px;font-weight:700;font-family:var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap;}
+.h2h-diff-badge.a-win{color:var(--green);background:#d1fae5;}
+.h2h-diff-badge.b-win{color:#7c3aed;background:rgba(124,58,237,.12);}
+.h2h-diff-badge.tie{color:var(--muted);background:var(--bg);}
+.h2h-verdict{margin-top:18px;padding:14px 20px;border-radius:10px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #a7f3d0;}
+.h2h-verdict.b-wins{background:linear-gradient(135deg,rgba(124,58,237,.07),rgba(124,58,237,.04));border-color:rgba(124,58,237,.2);}
+.h2h-verdict.tie-verdict{background:var(--bg);border-color:var(--border);}
+.h2h-verdict-icon{font-size:22px;flex-shrink:0;}
+.h2h-verdict-text{font-size:13px;color:var(--text2);line-height:1.5;}
+.h2h-verdict-text strong{color:var(--text);}
+@keyframes h2h-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.h2h-rows .h2h-row{animation:h2h-in .35s cubic-bezier(.4,0,.2,1) both;}
+.h2h-rows .h2h-row:nth-child(1){animation-delay:.04s;}.h2h-rows .h2h-row:nth-child(2){animation-delay:.08s;}.h2h-rows .h2h-row:nth-child(3){animation-delay:.12s;}.h2h-rows .h2h-row:nth-child(4){animation-delay:.16s;}.h2h-rows .h2h-row:nth-child(5){animation-delay:.20s;}.h2h-rows .h2h-row:nth-child(6){animation-delay:.24s;}.h2h-rows .h2h-row:nth-child(7){animation-delay:.28s;}.h2h-rows .h2h-row:nth-child(8){animation-delay:.32s;}
+ 
+/* ── Param tabs ── */
+.param-tabs{display:flex;gap:5px;flex-wrap:wrap;}
+.ptab{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1.5px solid var(--border2);color:var(--muted);background:transparent;cursor:pointer;font-family:var(--font);transition:all .15s;}
+.ptab:hover{color:var(--text);border-color:var(--accent);}
+.ptab.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 2px 8px rgba(59,111,246,.28);}
+ 
+/* ── Chart card ── */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);}
+.cc-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap;}
+.cc-title{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.02em;}
+.cc-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+.chart-legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--text2);}
+.leg-line{width:22px;height:2.5px;border-radius:2px;display:block;}
+.chart-wrap{position:relative;width:100%;height:400px;}
+ 
+/* ── Grid ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+ 
+/* ── Panel ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);}
+.panel-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px;}
+.panel-sub{font-size:11px;color:var(--muted);margin-bottom:16px;}
+ 
+/* ── Domain ── */
+.dom-row{margin-bottom:14px;}
+.dom-row:last-child{margin-bottom:0;}
+.dom-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.dom-name{font-size:12px;font-weight:600;}
+.dom-cnt{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.dom-track{display:flex;height:9px;border-radius:6px;overflow:hidden;gap:1px;background:var(--border);}
+.dom-seg{height:9px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.dom-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:13px;border-top:1px solid var(--border);}
+.dom-leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.dom-leg-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0;}
+ 
+/* ── Rank ── */
+.rank-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.rank-item:last-child{border-bottom:none;}
+.rank-pos{font-size:11px;font-weight:700;color:var(--muted);font-family:var(--mono);min-width:20px;}
+.rank-pos.gold{color:#d97706;}.rank-pos.silver{color:#6b7280;}.rank-pos.bronze{color:#92400e;}
+.rank-av{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;}
+.rank-name{font-size:13px;font-weight:600;flex:1;}
+.rank-track{flex:2;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.rank-fill{height:5px;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.rank-val{font-size:12px;font-family:var(--mono);font-weight:500;color:var(--text2);min-width:60px;text-align:right;}
+.spark-wrap{position:relative;width:100%;height:160px;}
+ 
+/* ── Modal ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(17,24,39,.55);backdrop-filter:blur(5px);z-index:100;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px;width:480px;max-width:93vw;box-shadow:0 24px 64px rgba(0,0,0,.18);animation:mIn .2s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-icon{width:46px;height:46px;border-radius:12px;background:rgba(59,111,246,.1);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.modal-title{font-size:19px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:-.02em;}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.6;}
+.search-wrap{position:relative;margin-bottom:20px;}
+.s-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);}
+.modal-input{width:100%;padding:12px 100px 12px 42px;border:1.5px solid var(--border2);border-radius:10px;font-size:14px;font-family:var(--font);background:var(--surface);color:var(--text);outline:none;transition:border-color .15s;}
+.modal-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,111,246,.1);}
+.modal-input::placeholder{color:var(--muted);}
+.btn-srch{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:7px 16px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;}
+.btn-srch:hover{background:var(--accent2);}
+.sug-lbl{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;}
+.sug-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:24px;}
+.sug-chip{padding:6px 13px;border-radius:20px;border:1.5px solid var(--border2);font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);background:transparent;font-family:var(--font);transition:all .12s;}
+.sug-chip:hover{border-color:var(--accent);color:var(--accent);background:rgba(59,111,246,.06);}
+.sug-chip.added{opacity:.35;cursor:default;pointer-events:none;}
+.modal-ft{display:flex;justify-content:flex-end;}
+.btn-done{padding:9px 22px;border:1.5px solid var(--border2);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);background:transparent;color:var(--muted);transition:all .15s;}
+.btn-done:hover{color:var(--text);}
+ 
+/* ── Preset bar ── */
+.preset-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.preset-btn{display:flex;align-items:center;gap:11px;padding:12px 16px;background:var(--surface);border:1.5px solid var(--border2);border-radius:var(--r);cursor:pointer;font-family:var(--font);text-align:left;transition:all .18s;flex:1;min-width:200px;max-width:340px;}
+.preset-btn:hover{border-color:var(--accent);background:rgba(59,111,246,.03);transform:translateY(-1px);box-shadow:var(--shadow);}
+.preset-btn.active{border-color:var(--accent);background:rgba(59,111,246,.06);box-shadow:0 0 0 3px rgba(59,111,246,.12);}
+.preset-icon{font-size:22px;flex-shrink:0;line-height:1;}
+.preset-text{display:flex;flex-direction:column;gap:2px;}
+.preset-label{font-size:13px;font-weight:700;color:var(--text);}
+.preset-desc{font-size:11px;color:var(--muted);line-height:1.4;}
+ 
+/* ── PAGE 2 — Candidates ── */
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:48px 32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(59,111,246,.03);}
+.upload-zone.has-file{border-color:var(--green);background:#f0fdf4;}
+.upload-icon{width:52px;height:52px;border-radius:14px;background:rgba(59,111,246,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.upload-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.upload-sub{font-size:13px;color:var(--muted);margin-bottom:20px;}
+.upload-btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:20px;background:var(--accent);color:#fff;border:none;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .15s;}
+.upload-btn:hover{background:var(--accent2);}
+.upload-formats{font-size:11px;color:var(--muted);margin-top:12px;font-family:var(--mono);}
+ 
+/* Priority filters */
+.priority-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;}
+.prio-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);}
+.prio-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.prio-badge{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.prio-badge.p1{background:#3b6ff6;}
+.prio-badge.p2{background:#7c3aed;}
+.prio-badge.p3{background:#059669;}
+.prio-label{font-size:13px;font-weight:700;color:var(--text);}
+.prio-sub{font-size:11px;color:var(--muted);margin-bottom:10px;}
+.prio-select{width:100%;padding:9px 12px;border:1.5px solid var(--border2);border-radius:var(--rsm);font-size:13px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;cursor:pointer;transition:border-color .15s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+.prio-select:focus{border-color:var(--accent);}
+.prio-select:disabled{opacity:.45;cursor:not-allowed;}
+ 
+/* Candidate chart card */
+.cand-chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);margin-bottom:20px;}
+.cand-chart-wrap{position:relative;width:100%;height:360px;}
+ 
+/* Candidate table */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
+.tbl-hd{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.tbl-title{font-size:14px;font-weight:700;color:var(--text);}
+.tbl-count{font-size:12px;color:var(--muted);font-family:var(--mono);}
+.tbl-scroll{overflow-x:auto;max-height:340px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 16px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:var(--bg);border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;position:sticky;top:0;z-index:2;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(59,111,246,.03);}
+tbody td{padding:10px 16px;font-size:13px;color:var(--text2);white-space:nowrap;}
+.td-prio{font-weight:600;padding:2px 8px;border-radius:5px;font-size:11px;font-family:var(--mono);}
+.td-p1{color:#3b6ff6;background:rgba(59,111,246,.1);}
+.td-p2{color:#7c3aed;background:rgba(124,58,237,.1);}
+.td-p3{color:#059669;background:rgba(5,150,105,.1);}
+ 
+/* Empty state */
+.empty-state{text-align:center;padding:64px 32px;}
+.empty-icon{width:64px;height:64px;border-radius:18px;background:rgba(59,111,246,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+.empty-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.empty-sub{font-size:13px;color:var(--muted);max-width:360px;margin:0 auto;}
+ 
+/* Tab group */
+.tab-grp{display:flex;background:var(--bg);border-radius:var(--rsm);padding:3px;gap:2px;border:1px solid var(--border);}
+.tab{padding:5px 14px;border-radius:6px;font-size:12px;font-weight:500;border:none;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s;}
+.tab:hover{color:var(--text2);}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+ 
+/* Anim */
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fu .4s cubic-bezier(.4,0,.2,1) both;}
+.fu1{animation-delay:.07s;}.fu2{animation-delay:.14s;}.fu3{animation-delay:.21s;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+@media(max-width:900px){.g2,.g3,.priority-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.sidebar{display:none;}.content{padding:14px;}.topbar{padding:0 14px;}}
+</style>
+</head>
+<body>
+ 
+<!-- ════════════════════════════════════════
+     PAGE 1 — Company Analytics
+════════════════════════════════════════ -->
+<div id="page1" class="page active">
+<div class="shell">
+ 
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-row">
+        <div class="brand-icon"><svg viewBox="0 0 17 17" fill="none"><path d="M2 13L5.5 8 L9 10 L12.5 5.5 L15 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="3" r="1.8" fill="white"/></svg></div>
+        <div class="brand-name">Biz<span>Lens</span></div>
+      </div>
+      <div class="brand-tag">Analytics Platform · v2.0</div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-lbl">Dashboard</div>
+      <div class="nav-item active" onclick="navTo('overview',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/><rect x="1" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" onclick="navTo('revenue',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 13L5.5 8.5L8.5 10L12 5.5L14.5 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Revenue
+      </div>
+      <div class="nav-item" onclick="navTo('workforce',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M1 14c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.5" cy="5" r="2" stroke="currentColor" stroke-width="1.3" opacity=".5"/><path d="M13.5 14c.9-.5 1.5-1.6 1.5-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".5"/></svg>
+        Workforce
+      </div>
+      <div class="nav-item" onclick="navTo('projects',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 8h6M5 5.5h3M5 10.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Projects
+      </div>
+      <div class="nav-item" onclick="navTo('domains',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 2c0 0-2.5 2-2.5 6s2.5 6 2.5 6M8 2c0 0 2.5 2 2.5 6S8 14 8 14M2 8h12" stroke="currentColor" stroke-width="1.2"/></svg>
+        Domains
+      </div>
+      <div class="nav-item" onclick="navTo('growth',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 11l3-4 3 2 4-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4h3v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Growth
+      </div>
+      <div class="nav-item" onclick="navTo('h2h',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="3" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M7 8h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Head-to-Head
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-candidates" onclick="goToPage2()">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="white" stroke-width="1.4"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+        View Candidates
+      </div>
+    </div>
+    <div class="sidebar-btm">
+      <div class="live-card">
+        <div class="live-row"><span class="live-dot"></span><span class="live-lbl">Live stream active</span></div>
+        <div class="live-time" id="rt">Connecting...</div>
+      </div>
+    </div>
+  </aside>
+ 
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="page-title" id="ptitle">Overview</div>
+        <div class="page-sub" id="psub">IT Sector · All companies</div>
+      </div>
+      <div class="tb-right">
+        <div id="co-filters" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <button class="btn-add" onclick="openModal()">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Add Company
+        </button>
+      </div>
+    </div>
+ 
+    <!-- Add Company Modal -->
+    <div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 4v14M4 11h14" stroke="#3b6ff6" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+        <div class="modal-title">Add a Company</div>
+        <div class="modal-sub">Type any company name. Known companies use real base figures; unknown ones are auto-generated.</div>
+        <div class="search-wrap">
+          <svg class="s-icon" width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9.5L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input class="modal-input" id="co-input" placeholder="e.g. Cognizant, IBM, Capgemini..." onkeydown="if(event.key==='Enter')addFromInput()"/>
+          <button class="btn-srch" onclick="addFromInput()">Add</button>
+        </div>
+        <div class="sug-lbl">Popular companies — click to add</div>
+        <div class="sug-grid" id="sug-chips"></div>
+        <div class="modal-ft"><button class="btn-done" onclick="closeModal()">Done</button></div>
+      </div>
+    </div>
+ 
+    <div class="content">
+      <!-- KPI -->
+      <div class="section fu">
+        <div class="sec-hd">
+          <div class="sec-title">Latest snapshot</div>
+          <div class="param-tabs" id="param-tabs"></div>
+        </div>
+        <div class="kpi-grid" id="kpi-grid"></div>
+      </div>
+      <!-- Radar Chart -->
+      <div class="section fu fu1">
+        <div class="chart-card">
+          <div class="cc-hd">
+            <div>
+              <div class="cc-title">Company Radar Comparison</div>
+              <div class="cc-sub">All 4 parameters normalised 0–100 · latest values</div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">All parameters · normalised</span>
+          </div>
+          <div class="chart-legend" id="chart-legend"></div>
+          <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+        </div>
+      </div>
+      <!-- Domain + Rank -->
+      <div class="g2 fu fu2" style="margin-bottom:16px;">
+        <div class="panel">
+          <div class="panel-title">Project Domain Breakdown</div>
+          <div class="panel-sub">Distribution of active projects by industry sector</div>
+          <div id="dom-rows"></div>
+          <div class="dom-legend" id="dom-legend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Company Ranking</div>
+          <div class="panel-sub" id="rank-sub">Sorted by Total Revenue</div>
+          <div id="rank-list"></div>
+        </div>
+      </div>
+      <!-- Sparklines -->
+      <div class="g3 fu fu3">
+        <div class="panel"><div class="panel-title" style="font-size:13px;">Growth Rate</div><div class="panel-sub">Year-over-year %</div><div class="spark-wrap"><canvas id="spk-g"></canvas></div></div>
+        <div class="panel"><div class="panel-title" style="font-size:13px;">Active Projects</div><div class="panel-sub">Total count trend</div><div class="spark-wrap"><canvas id="spk-p"></canvas></div></div>
+        <div class="panel"><div class="panel-title" style="font-size:13px;">Workforce Size</div><div class="panel-sub">Employees in thousands</div><div class="spark-wrap"><canvas id="spk-e"></canvas></div></div>
+      </div>
+ 
+      <!-- Head-to-Head -->
+      <div class="section fu" id="h2h-section">
+        <div class="sec-hd">
+          <div class="sec-title">Head-to-Head Comparison</div>
+          <div style="font-size:11px;color:var(--muted);">Pick any two companies · all 8 parameters</div>
+        </div>
+        <div class="h2h-card">
+          <div class="h2h-selectors">
+            <div class="h2h-select-wrap">
+              <div class="h2h-select-label">Company A</div>
+              <select class="h2h-select" id="h2h-a" onchange="renderH2H()">
+                <option value="">— Select company —</option>
+              </select>
+            </div>
+            <div class="h2h-vs">VS</div>
+            <div class="h2h-select-wrap">
+              <div class="h2h-select-label">Company B</div>
+              <select class="h2h-select" id="h2h-b" onchange="renderH2H()">
+                <option value="">— Select company —</option>
+              </select>
+            </div>
+          </div>
+          <div id="h2h-body">
+            <div class="h2h-empty">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="12" cy="20" r="9" stroke="#6b7280" stroke-width="2"/><circle cx="28" cy="20" r="9" stroke="#6b7280" stroke-width="2"/><path d="M17 20h6" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>
+              Select two companies above to see a side-by-side breakdown
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /page1 -->
+ 
+ 
+<!-- ════════════════════════════════════════
+     PAGE 2 — Candidate Analytics
+════════════════════════════════════════ -->
+<div id="page2" class="page">
+<div class="shell">
+ 
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-row">
+        <div class="brand-icon"><svg viewBox="0 0 17 17" fill="none"><path d="M2 13L5.5 8 L9 10 L12.5 5.5 L15 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="3" r="1.8" fill="white"/></svg></div>
+        <div class="brand-name">Biz<span>Lens</span></div>
+      </div>
+      <div class="brand-tag">Candidate Analytics</div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-lbl">Navigation</div>
+      <div class="nav-item" onclick="goToPage1()">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/><rect x="1" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" opacity=".35"/></svg>
+        Company Dashboard
+      </div>
+      <div class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Candidates
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-lbl">Filters</div>
+      <div class="nav-item" id="p2-p1-info" style="font-size:11px;flex-direction:column;align-items:flex-start;gap:2px;cursor:default;opacity:.7;">
+        <span style="font-weight:600;color:var(--text);">Priority 1</span>
+        <span id="p1-val-display">Not set</span>
+      </div>
+      <div class="nav-item" style="font-size:11px;flex-direction:column;align-items:flex-start;gap:2px;cursor:default;opacity:.7;">
+        <span style="font-weight:600;color:var(--text);">Priority 2</span>
+        <span id="p2-val-display">Not set</span>
+      </div>
+      <div class="nav-item" style="font-size:11px;flex-direction:column;align-items:flex-start;gap:2px;cursor:default;opacity:.7;">
+        <span style="font-weight:600;color:var(--text);">Priority 3</span>
+        <span id="p3-val-display">Not set</span>
+      </div>
+    </div>
+    <div class="sidebar-btm">
+      <div class="live-card">
+        <div class="live-row"><span class="live-dot"></span><span class="live-lbl">Candidate module</span></div>
+        <div class="live-time" id="cand-file-info">No file loaded</div>
+      </div>
+    </div>
+  </aside>
+ 
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="page-title">Candidate Analytics</div>
+        <div class="page-sub" id="cand-sub">Upload an Excel file to begin</div>
+      </div>
+      <div class="tb-right">
+        <button class="btn-back" onclick="goToPage1()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 2L4 6.5L8 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back to Dashboard
+        </button>
+        <button class="btn-add" onclick="document.getElementById('xlsx-input').click()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v8M3 6l3.5 3.5L10 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 11h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Upload Excel
+        </button>
+        <input type="file" id="xlsx-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileUpload(this)"/>
+      </div>
+    </div>
+ 
+    <div class="content">
+      <!-- Upload zone (shown when no file) -->
+      <div id="upload-zone-wrap" class="fu">
+        <div class="upload-zone" id="upload-zone"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="event.preventDefault();this.classList.remove('drag');handleDrop(event)">
+          <div class="upload-icon">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 3v14M7 9l6-6 6 6" stroke="#3b6ff6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h20" stroke="#3b6ff6" stroke-width="2" stroke-linecap="round"/><rect x="3" y="17" width="20" height="6" rx="2" stroke="#3b6ff6" stroke-width="1.5" opacity=".3"/></svg>
+          </div>
+          <div class="upload-title">Upload Candidates Excel File</div>
+          <div class="upload-sub">Drag & drop your .xlsx or .xls file here, or click to browse.<br/>The headers from your file will be used as filter priorities.</div>
+          <button class="upload-btn" onclick="document.getElementById('xlsx-input').click()">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v9M3 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Choose File
+          </button>
+          <div class="upload-formats">Supported: .xlsx · .xls · .csv</div>
+        </div>
+      </div>
+ 
+      <!-- Analytics (shown after file loaded) -->
+      <div id="cand-analytics" style="display:none;">
+        <!-- Priority Filters -->
+        <div class="section fu">
+          <div class="sec-hd"><div class="sec-title">Quick Insights</div><div style="font-size:11px;color:var(--muted);">Click a preset to instantly load a meaningful combination</div></div>
+          <div id="preset-bar" class="preset-bar"></div>
+          <div class="sec-hd" style="margin-top:22px;"><div class="sec-title">Priority Filters</div><div style="font-size:11px;color:var(--muted);">Customise fields · chart updates automatically</div></div>
+          <div class="priority-grid">
+            <div class="prio-card">
+              <div class="prio-header"><div class="prio-badge p1">1</div><div class="prio-label">Priority 1</div></div>
+              <div class="prio-sub">Primary sort / X-axis grouping</div>
+              <select class="prio-select" id="prio1" onchange="onPriorityChange()"><option value="">— Select field —</option></select>
+            </div>
+            <div class="prio-card">
+              <div class="prio-header"><div class="prio-badge p2">2</div><div class="prio-label">Priority 2</div></div>
+              <div class="prio-sub">Secondary grouping (excludes P1)</div>
+              <select class="prio-select" id="prio2" onchange="onPriorityChange()" disabled><option value="">— Select Priority 1 first —</option></select>
+            </div>
+            <div class="prio-card">
+              <div class="prio-header"><div class="prio-badge p3">3</div><div class="prio-label">Priority 3</div></div>
+              <div class="prio-sub">Tertiary grouping (excludes P1 & P2)</div>
+              <select class="prio-select" id="prio3" onchange="onPriorityChange()" disabled><option value="">— Select Priority 2 first —</option></select>
+            </div>
+          </div>
+        </div>
+ 
+        <!-- Chart type toggle + candidate chart -->
+        <div class="section fu fu1">
+          <div class="cand-chart-card">
+            <div class="cc-hd">
+              <div>
+                <div class="cc-title" id="cand-chart-title">Candidate Distribution</div>
+                <div class="cc-sub" id="cand-chart-sub">Select priority filters above to visualise candidate data</div>
+              </div>
+              <div class="tab-grp" id="chart-type-tabs">
+                <button class="tab active" onclick="setCandChartType('line',this)">Line</button>
+                <button class="tab" onclick="setCandChartType('bar',this)">Bar</button>
+                <button class="tab" onclick="setCandChartType('radar',this)">Radar</button>
+              </div>
+            </div>
+            <div class="cand-chart-wrap"><canvas id="candChart"></canvas></div>
+          </div>
+ 
+        </div>
+ 
+        <!-- Data table -->
+        <div class="section fu fu2">
+          <div class="tbl-wrap">
+            <div class="tbl-hd">
+              <div class="tbl-title">Candidate Records</div>
+              <div class="tbl-count" id="tbl-count">0 records</div>
+            </div>
+            <div class="tbl-scroll">
+              <table id="cand-table"><thead id="cand-thead"></thead><tbody id="cand-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+    </div>
+  </div>
+</div>
+</div><!-- /page2 -->
+ 
+<script>
+/* ═══════════════════════════════════════
+   PAGE NAVIGATION
+═══════════════════════════════════════ */
+function goToPage2(){document.getElementById('page1').classList.remove('active');document.getElementById('page2').classList.add('active');}
+function goToPage1(){document.getElementById('page2').classList.remove('active');document.getElementById('page1').classList.add('active');}
+ 
+/* ═══════════════════════════════════════
+   PAGE 1 — COMPANY ANALYTICS
+═══════════════════════════════════════ */
+const COLOR_POOL=['#3b6ff6','#059669','#dc2626','#7c3aed','#d97706','#0891b2','#be185d','#65a30d','#9333ea','#0d9488','#ea580c','#2563eb','#16a34a','#b91c1c','#6d28d9'];
+const DASH_POOL=[[],[6,3],[4,3],[8,2,2,2],[2,2],[10,3],[5,2,2,2],[3,1]];
+const SUGGESTIONS=['Cognizant','IBM','Capgemini','Tech Mahindra','Mphasis','Oracle','SAP','Microsoft','Salesforce','Google','Amazon','Meta','Deloitte','Cisco','KPMG'];
+const PARAMS=[{key:'revenue',label:'Total Revenue',short:'Revenue',unit:'$B',dec:1},{key:'employees',label:'Employees',short:'Workforce',unit:'K',dec:0},{key:'projects',label:'Active Projects',short:'Projects',unit:'',dec:0},{key:'growth',label:'Revenue Growth',short:'Growth',unit:'%',dec:1},{key:'marketcap',label:'Market Cap',short:'Mkt Cap',unit:'$B',dec:1},{key:'retention',label:'Client Retention',short:'Retention',unit:'%',dec:1},{key:'attrition',label:'Attrition Rate',short:'Attrition',unit:'%',dec:1},{key:'innovation',label:'Innovation Index',short:'Innovation',unit:'',dec:1}];
+const BASE_KNOWN={TCS:{revenue:27.9,employees:614,projects:1200,growth:8.4,marketcap:168.0,retention:91.2,attrition:17.4,innovation:62.5},Infosys:{revenue:18.6,employees:343,projects:890,growth:7.1,marketcap:74.0,retention:89.5,attrition:20.1,innovation:58.3},Wipro:{revenue:11.2,employees:258,projects:640,growth:5.8,marketcap:28.0,retention:86.4,attrition:23.3,innovation:51.7},HCL:{revenue:13.3,employees:227,projects:720,growth:9.2,marketcap:42.0,retention:88.7,attrition:19.8,innovation:55.4},Accenture:{revenue:64.1,employees:738,projects:2100,growth:11.3,marketcap:198.0,retention:93.6,attrition:14.2,innovation:78.9},Cognizant:{revenue:19.4,employees:355,projects:950,growth:6.8,marketcap:35.0,retention:87.9,attrition:21.6,innovation:54.1},IBM:{revenue:61.9,employees:282,projects:1800,growth:4.2,marketcap:147.0,retention:90.1,attrition:12.7,innovation:82.3},Capgemini:{revenue:22.5,employees:360,projects:1100,growth:10.1,marketcap:38.0,retention:88.3,attrition:18.9,innovation:60.2},'Tech Mahindra':{revenue:6.5,employees:163,projects:420,growth:5.3,marketcap:11.0,retention:84.2,attrition:24.7,innovation:47.8},Mphasis:{revenue:1.6,employees:35,projects:180,growth:7.9,marketcap:4.2,retention:85.6,attrition:22.4,innovation:44.3},Oracle:{revenue:49.9,employees:164,projects:890,growth:6.4,marketcap:312.0,retention:92.4,attrition:11.3,innovation:79.6},SAP:{revenue:31.2,employees:105,projects:760,growth:8.8,marketcap:178.0,retention:91.8,attrition:10.9,innovation:81.4},Microsoft:{revenue:211.9,employees:221,projects:3200,growth:13.2,marketcap:2850.0,retention:95.3,attrition:8.4,innovation:94.7},Salesforce:{revenue:31.4,employees:79,projects:520,growth:11.0,marketcap:218.0,retention:93.1,attrition:12.1,innovation:83.5},Google:{revenue:307.4,employees:182,projects:2800,growth:12.5,marketcap:1940.0,retention:94.7,attrition:9.2,innovation:97.2},Amazon:{revenue:554.0,employees:1540,projects:4200,growth:9.7,marketcap:1820.0,retention:88.6,attrition:18.3,innovation:91.8},Meta:{revenue:134.9,employees:67,projects:980,growth:14.2,marketcap:1120.0,retention:90.4,attrition:13.8,innovation:88.6},Deloitte:{revenue:64.9,employees:457,projects:1600,growth:9.1,marketcap:0,retention:92.8,attrition:15.6,innovation:66.4},Cisco:{revenue:57.0,employees:84,projects:680,growth:5.6,marketcap:194.0,retention:91.5,attrition:11.8,innovation:75.3},KPMG:{revenue:36.4,employees:273,projects:980,growth:7.3,marketcap:0,retention:90.7,attrition:16.2,innovation:63.1}};
+const BASE_DOMS={TCS:[28,24,14,18,10,6],Infosys:[22,30,16,14,12,6],Wipro:[18,26,20,16,8,12],HCL:[15,22,18,24,10,11],Accenture:[24,28,12,16,14,6],Cognizant:[20,32,14,18,10,6],IBM:[18,26,10,20,16,10],Capgemini:[22,24,18,14,14,8]};
+const DOMAINS=['Healthcare','Finance','Retail','Manufacturing','Government','Energy'];
+const DCOLS=['#3b6ff6','#059669','#dc2626','#7c3aed','#d97706','#6b7280'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let COMPANIES=[{name:'TCS',color:'#3b6ff6',dash:[]},{name:'Infosys',color:'#059669',dash:[6,3]},{name:'Wipro',color:'#dc2626',dash:[4,3]},{name:'HCL',color:'#7c3aed',dash:[8,2,2,2]},{name:'Accenture',color:'#d97706',dash:[2,2]}];
+let activeParam='revenue',hiddenCos=new Set(),liveData={},domainData={},mainChart=null,sparkCharts={};
+const sr=s=>{const x=Math.sin(s+1)*43758.5453;return x-Math.floor(x);};
+const noise=(n,k,t)=>{const ci=COMPANIES.findIndex(c=>c.name===n),pi=PARAMS.findIndex(p=>p.key===k);return sr(ci*97+pi*31+t*7)-0.5;};
+function getBase(n,k){if(BASE_KNOWN[n])return BASE_KNOWN[n][k];const h=[...n].reduce((a,c)=>a+c.charCodeAt(0),0);return{revenue:5+(h%50),employees:30+(h%400),projects:100+(h%1000),growth:3+(h%12),marketcap:10+(h%200),retention:80+(h%15),attrition:8+(h%18),innovation:40+(h%50)}[k];}
+function getDoms(n){if(BASE_DOMS[n])return BASE_DOMS[n];const h=[...n].reduce((a,c)=>a+c.charCodeAt(0),0);return DOMAINS.map((_,i)=>8+((h*(i+3))%22));}
+function genSeries(co,p,months){const base=getBase(co.name,p.key);return Array.from({length:months},(_,m)=>{const n2=noise(co.name,p.key,m+Date.now()/100000)*.08,trend=(m/months)*(sr(COMPANIES.indexOf(co)*13+m)>.5?.05:-.02);let v=base*(1+n2+trend);if(p.key==='growth')v=base+noise(co.name,p.key,m)*3;if(p.key==='retention')v=Math.min(99,Math.max(70,v));if(p.key==='attrition')v=Math.min(40,Math.max(5,v));if(p.key==='innovation')v=Math.min(100,Math.max(20,v));return parseFloat(v.toFixed(p.dec));});}
+function genDoms(co){const base=getDoms(co.name),raw=base.map((b,i)=>Math.max(3,b+(sr(COMPANIES.indexOf(co)*17+i+Date.now()/500000)-.5)*6)),t=raw.reduce((a,b)=>a+b,0);return raw.map(v=>Math.round(v/t*100));}
+function pickColor(){const u=new Set(COMPANIES.map(c=>c.color));return COLOR_POOL.find(c=>!u.has(c))||COLOR_POOL[COMPANIES.length%COLOR_POOL.length];}
+function pickDash(){return DASH_POOL[COMPANIES.length%DASH_POOL.length];}
+function fmt(v,p){return p.key==='employees'?Math.round(v).toString():v.toFixed(p.dec);}
+function ini(n){return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+function getLabels(n){const now=new Date();return Array.from({length:n},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-(n-1-i),1);return MON[d.getMonth()];});}
+function refresh(){COMPANIES.forEach(co=>{liveData[co.name]={};PARAMS.forEach(p=>{liveData[co.name][p.key]=genSeries(co,p,60);});domainData[co.name]=genDoms(co);});const t=new Date();const el=document.getElementById('rt');if(el)el.textContent='Updated '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function addCompany(name){name=name.trim();if(!name)return;if(COMPANIES.find(c=>c.name.toLowerCase()===name.toLowerCase())){alert(`"${name}" is already on the dashboard.`);return;}const co={name,color:pickColor(),dash:pickDash()};COMPANIES.push(co);liveData[co.name]={};PARAMS.forEach(p=>{liveData[co.name][p.key]=genSeries(co,p,60);});domainData[co.name]=genDoms(co);buildFilters();buildSug();updateAll();}
+function removeCompany(name){if(COMPANIES.length<=1){alert('Need at least one company.');return;}COMPANIES=COMPANIES.filter(c=>c.name!==name);hiddenCos.delete(name);delete liveData[name];delete domainData[name];if(mainChart){mainChart.destroy();mainChart=null;}Object.values(sparkCharts).forEach(c=>c.destroy());sparkCharts={};buildFilters();buildSug();updateAll();}
+function openModal(){document.getElementById('overlay').classList.add('open');document.getElementById('co-input').value='';setTimeout(()=>document.getElementById('co-input').focus(),100);}
+function closeModal(){document.getElementById('overlay').classList.remove('open');}
+function addFromInput(){const v=document.getElementById('co-input').value.trim();if(!v)return;addCompany(v);document.getElementById('co-input').value='';closeModal();}
+function buildSug(){const el=document.getElementById('sug-chips');if(!el)return;el.innerHTML='';SUGGESTIONS.forEach(s=>{const has=COMPANIES.find(c=>c.name.toLowerCase()===s.toLowerCase());const chip=document.createElement('button');chip.className='sug-chip'+(has?' added':'');chip.textContent=has?s+' ✓':s;if(!has)chip.onclick=()=>{addCompany(s);closeModal();};el.appendChild(chip);});}
+function buildFilters(){const el=document.getElementById('co-filters');if(!el)return;el.innerHTML='';COMPANIES.forEach(co=>{const chip=document.createElement('div');chip.className='co-chip'+(hiddenCos.has(co.name)?' off':'');chip.innerHTML=`<span class="co-dot" style="background:${co.color}"></span>${co.name}<span class="chip-x" title="Remove">✕</span>`;chip.addEventListener('click',()=>{if(hiddenCos.has(co.name))hiddenCos.delete(co.name);else hiddenCos.add(co.name);chip.classList.toggle('off');updateAll();});chip.querySelector('.chip-x').addEventListener('click',e=>{e.stopPropagation();if(confirm(`Remove ${co.name}?`))removeCompany(co.name);});el.appendChild(chip);});}
+function buildParamTabs(){const el=document.getElementById('param-tabs');if(!el)return;el.innerHTML='';PARAMS.forEach(p=>{const b=document.createElement('button');b.className='ptab'+(p.key===activeParam?' active':'');b.textContent=p.short;b.onclick=()=>{activeParam=p.key;buildParamTabs();updateKPI();updateRanking();};el.appendChild(b);});}
+function animateCounter(el,target,dec){
+  const duration=700,start=performance.now(),from=0;
+  const step=now=>{
+    const t=Math.min((now-start)/duration,1);
+    const ease=1-Math.pow(1-t,3);
+    const val=from+(target-from)*ease;
+    el.textContent=dec===0?Math.round(val).toString():val.toFixed(dec);
+    if(t<1)requestAnimationFrame(step);
+    else el.textContent=dec===0?Math.round(target).toString():target.toFixed(dec);
+  };
+  requestAnimationFrame(step);
+}
+function updateKPI(){
+  const p=PARAMS.find(x=>x.key===activeParam),el=document.getElementById('kpi-grid');
+  if(!el)return;
+  // compute all values to find percentile thresholds
+  const allVals=COMPANIES.filter(co=>liveData[co.name]).map(co=>liveData[co.name][activeParam][liveData[co.name][activeParam].length-1]);
+  const sorted=[...allVals].sort((a,b)=>a-b);
+  const p33=sorted[Math.floor(sorted.length*0.33)]||0;
+  const p66=sorted[Math.floor(sorted.length*0.66)]||0;
+  el.innerHTML='';
+  COMPANIES.forEach((co)=>{
+    if(!liveData[co.name])return;
+    const vals=liveData[co.name][activeParam],latest=vals[vals.length-1],prev=vals[vals.length-2];
+    const pct=((latest-prev)/Math.abs(prev)*100);
+    // performance tier based on percentile among visible companies
+    const isInverted=activeParam==='attrition';
+    let perfClass;
+    if(isInverted){perfClass=latest<=p33?'perf-high':latest<=p66?'perf-mid':'perf-low';}
+    else{perfClass=latest>=p66?'perf-high':latest>=p33?'perf-mid':'perf-low';}
+    // badge: green if pct>1, red if pct<-1, else neutral
+    const badgeClass=pct>1?'up':pct<-1?'dn':'neutral';
+    const badgeIcon=pct>1?'▲':pct<-1?'▼':'●';
+    const card=document.createElement('div');
+    card.className=`kpi-card ${perfClass}`;
+    card.innerHTML=`<div class="kpi-hd"><div class="kpi-av" style="background:${co.color}">${ini(co.name)}</div><div class="kpi-co">${co.name}</div></div><div class="kpi-val-wrap"><span class="kpi-val" data-target="${latest}" data-dec="${p.dec}">0</span><span class="kpi-unit">${p.unit}</span></div><div class="kpi-ft"><div class="kpi-lbl">${p.label}</div><div class="kpi-badge ${badgeClass}">${badgeIcon} ${Math.abs(pct).toFixed(1)}%</div></div>`;
+    el.appendChild(card);
+    // trigger pop animation then counter
+    requestAnimationFrame(()=>{
+      card.classList.add('pop');
+      const valEl=card.querySelector('.kpi-val');
+      animateCounter(valEl,latest,p.dec);
+    });
+  });
+}
+function normalise(val,key){const all=COMPANIES.filter(co=>liveData[co.name]).map(co=>liveData[co.name][key][59]);const mn=Math.min(...all),mx=Math.max(...all);if(mx===mn)return 50;const score=Math.round((val-mn)/(mx-mn)*100);return key==='attrition'?100-score:score;}
+function updateMainChart(){
+  const visible=COMPANIES.filter(co=>!hiddenCos.has(co.name)&&liveData[co.name]);
+  const radarLabels=PARAMS.map(p=>p.label);
+  const legEl=document.getElementById('chart-legend');
+  if(!legEl)return;
+  legEl.innerHTML='';
+  visible.forEach(co=>{
+    const it=document.createElement('div');it.className='leg-item';
+    it.innerHTML=`<span class="leg-line" style="background:${co.color};height:2.5px;border-radius:2px;"></span>${co.name}`;
+    legEl.appendChild(it);
+  });
+  const canvas=document.getElementById('mainChart');
+  const ctx=canvas.getContext('2d');
+  // Build gradient fills per company
+  const datasets=visible.map(co=>{
+    // Create radial gradient for fill — center of radar is ~50% canvas
+    const grad=ctx.createRadialGradient(canvas.width/2,canvas.height/2,10,canvas.width/2,canvas.height/2,canvas.width/2);
+    const hex=co.color;
+    grad.addColorStop(0,hex+'55');
+    grad.addColorStop(1,hex+'08');
+    return {
+      label:co.name,
+      data:PARAMS.map(p=>normalise(liveData[co.name][p.key][59],p.key)),
+      borderColor:co.color,
+      backgroundColor:grad,
+      borderWidth:2.5,
+      pointBackgroundColor:co.color,
+      pointBorderColor:'#fff',
+      pointBorderWidth:2,
+      pointRadius:5,
+      pointHoverRadius:8,
+      pointHoverBackgroundColor:'#fff',
+      pointHoverBorderColor:co.color,
+      pointHoverBorderWidth:3,
+      fill:true
+    };
+  });
+  const opts={
+    responsive:true,maintainAspectRatio:false,
+    animation:{duration:600,easing:'easeInOutQuart'},
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'#1e293b',borderColor:'#334155',borderWidth:1,
+        titleColor:'#f1f5f9',bodyColor:'#94a3b8',
+        padding:14,cornerRadius:10,
+        titleFont:{family:"'Inter',sans-serif",weight:'600',size:12},
+        bodyFont:{family:"'Inter',sans-serif",size:12},
+        callbacks:{
+          title:items=>{const p=PARAMS[items[0].dataIndex];return p?p.label:'';},
+          label:ctx=>{
+            const p=PARAMS[ctx.dataIndex];
+            const raw=liveData[ctx.dataset.label][p.key][59];
+            const inv=p.key==='attrition'?' ↓ lower is better':'';
+            return ` ${ctx.dataset.label}: ${fmt(raw,p)}${p.unit}  (score: ${ctx.parsed.r})${inv}`;
+          }
+        }
+      }
+    },
+    scales:{
+      r:{
+        min:0,max:100,
+        ticks:{stepSize:20,color:'#9ca3af',font:{size:10,family:"'JetBrains Mono',monospace"},backdropColor:'transparent'},
+        grid:{color:'rgba(59,111,246,0.08)'},
+        angleLines:{color:'rgba(59,111,246,0.12)'},
+        pointLabels:{color:'#374151',font:{size:13,family:"'Inter',sans-serif",weight:'600'}}
+      }
+    }
+  };
+  // Trigger fade animation on the card
+  const card=canvas.closest('.chart-card');
+  if(card){card.classList.remove('refreshing');void card.offsetWidth;card.classList.add('refreshing');}
+  if(!mainChart){
+    mainChart=new Chart(canvas,{type:'radar',data:{labels:radarLabels,datasets},options:opts});
+  } else {
+    mainChart.data.labels=radarLabels;
+    mainChart.data.datasets=datasets;
+    mainChart.options.animation={duration:600,easing:'easeInOutQuart'};
+    mainChart.update();
+  }
+}
+function updateDomains(){const el=document.getElementById('dom-rows');if(!el)return;el.innerHTML='';COMPANIES.filter(co=>!hiddenCos.has(co.name)&&liveData[co.name]).forEach(co=>{const pcts=domainData[co.name],proj=Math.round(liveData[co.name].projects[59]);const row=document.createElement('div');row.className='dom-row';row.innerHTML=`<div class="dom-hd"><span class="dom-name" style="color:${co.color}">${co.name}</span><span class="dom-cnt">${proj} projects</span></div><div class="dom-track">${pcts.map((p,i)=>`<div class="dom-seg" style="width:${p}%;background:${DCOLS[i]}" title="${DOMAINS[i]}: ${p}%"></div>`).join('')}</div>`;el.appendChild(row);});const lg=document.getElementById('dom-legend');if(!lg)return;lg.innerHTML='';lg.className='dom-legend';DOMAINS.forEach((d,i)=>{const it=document.createElement('div');it.className='dom-leg-item';it.innerHTML=`<span class="dom-leg-dot" style="background:${DCOLS[i]}"></span>${d}`;lg.appendChild(it);});}
+function updateRanking(){const p=PARAMS.find(x=>x.key===activeParam);const rs=document.getElementById('rank-sub');if(rs)rs.textContent=`Sorted by ${p.label}`;const scores=COMPANIES.filter(co=>!hiddenCos.has(co.name)&&liveData[co.name]).map(co=>({co,val:liveData[co.name][activeParam][59]})).sort((a,b)=>b.val-a.val);const max=scores[0]?.val||1;const el=document.getElementById('rank-list');if(!el)return;el.innerHTML='';const medals=['gold','silver','bronze'];scores.forEach((s,i)=>{const row=document.createElement('div');row.className='rank-item';row.innerHTML=`<span class="rank-pos ${medals[i]||''}">#${i+1}</span><div class="rank-av" style="background:${s.co.color}">${ini(s.co.name)}</div><span class="rank-name">${s.co.name}</span><div class="rank-track"><div class="rank-fill" style="width:${(s.val/max*100).toFixed(1)}%;background:${s.co.color}"></div></div><span class="rank-val">${fmt(s.val,p)}${p.unit}</span>`;el.appendChild(row);});}
+function buildSpark(id,pk){const canvas=document.getElementById(id);if(!canvas)return;const p=PARAMS.find(x=>x.key===pk),labels=getLabels(12),visible=COMPANIES.filter(co=>!hiddenCos.has(co.name)&&liveData[co.name]);const datasets=visible.map(co=>({label:co.name,data:liveData[co.name][pk].slice(48),borderColor:co.color,borderWidth:2,borderDash:co.dash,pointRadius:0,tension:.4,fill:false}));const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#e4e7f0',borderWidth:1,titleColor:'#111827',bodyColor:'#6b7280',padding:10,cornerRadius:8}},scales:{x:{display:false},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#9ca3af',font:{size:10,family:"'JetBrains Mono',monospace"},maxTicksLimit:4,callback:v=>`${v}${p.unit}`}}}};if(sparkCharts[id])sparkCharts[id].destroy();sparkCharts[id]=new Chart(canvas,{type:'line',data:{labels,datasets},options:opts});}
+function updateAll(){updateKPI();updateMainChart();updateDomains();updateRanking();buildSpark('spk-g','growth');buildSpark('spk-p','projects');buildSpark('spk-e','employees');buildH2HSelects();renderH2H();}
+function navTo(sec,el){document.querySelectorAll('#page1 .nav-item').forEach(n=>n.classList.remove('active'));el.classList.add('active');const T={overview:'Overview',revenue:'Revenue Analysis',workforce:'Workforce',projects:'Projects',domains:'Domain Intelligence',growth:'Growth Analytics',h2h:'Head-to-Head Comparison'};const S={overview:'IT Sector · All companies',revenue:'Revenue breakdown by company',workforce:'Headcount & talent analysis',projects:'Active project comparison',domains:'Industry domain exposure',growth:'Year-over-year growth rates',h2h:'Pick any two companies and compare all 8 parameters'};const P={overview:'revenue',revenue:'revenue',workforce:'employees',projects:'projects',domains:'growth',growth:'growth',h2h:'revenue'};document.getElementById('ptitle').textContent=T[sec];document.getElementById('psub').textContent=S[sec];if(sec==='h2h'){document.getElementById('h2h-section').scrollIntoView({behavior:'smooth',block:'start'});}activeParam=P[sec]||'revenue';buildParamTabs();updateAll();}
+ 
+/* ── Head-to-Head ── */
+function buildH2HSelects(){
+  ['h2h-a','h2h-b'].forEach(id=>{
+    const sel=document.getElementById(id);
+    if(!sel)return;
+    const prev=sel.value;
+    sel.innerHTML='<option value="">— Select company —</option>';
+    COMPANIES.forEach(co=>{
+      const opt=document.createElement('option');
+      opt.value=co.name;opt.textContent=co.name;
+      sel.appendChild(opt);
+    });
+    if(prev&&COMPANIES.find(c=>c.name===prev))sel.value=prev;
+  });
+}
+ 
+function renderH2H(){
+  const aName=document.getElementById('h2h-a')?.value;
+  const bName=document.getElementById('h2h-b')?.value;
+  const body=document.getElementById('h2h-body');
+  if(!body)return;
+ 
+  if(!aName||!bName||aName===bName||!liveData[aName]||!liveData[bName]){
+    body.innerHTML=`<div class="h2h-empty"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="12" cy="20" r="9" stroke="#6b7280" stroke-width="2"/><circle cx="28" cy="20" r="9" stroke="#6b7280" stroke-width="2"/><path d="M17 20h6" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/></svg>${aName===bName?'Please select two <em>different</em> companies':'Select two companies above to see a side-by-side breakdown'}</div>`;
+    return;
+  }
+ 
+  const coA=COMPANIES.find(c=>c.name===aName);
+  const coB=COMPANIES.find(c=>c.name===bName);
+ 
+  // compute overall score (avg normalised across all params)
+  const scoreA=Math.round(PARAMS.reduce((s,p)=>s+normalise(liveData[aName][p.key][59],p.key),0)/PARAMS.length);
+  const scoreB=Math.round(PARAMS.reduce((s,p)=>s+normalise(liveData[bName][p.key][59],p.key),0)/PARAMS.length);
+ 
+  let aWins=0,bWins=0;
+ 
+  // Build rows HTML
+  let rowsHtml='';
+  PARAMS.forEach(p=>{
+    const rawA=liveData[aName][p.key][59];
+    const rawB=liveData[bName][p.key][59];
+    const inverted=p.key==='attrition';
+    const aWinsParam=inverted?(rawA<rawB):(rawA>rawB);
+    const bWinsParam=inverted?(rawB<rawA):(rawB>rawA);
+    if(aWinsParam)aWins++;else if(bWinsParam)bWins++;
+ 
+    const maxVal=Math.max(rawA,rawB)||1;
+    const barA=Math.round((rawA/maxVal)*100);
+    const barB=Math.round((rawB/maxVal)*100);
+    const diff=rawA!==0?Math.abs(((rawA-rawB)/rawA)*100):0;
+    const diffLabel=diff<0.1?'TIE':(diff<1?`<1%`:`${diff.toFixed(1)}%`);
+    const badgeClass=diffLabel==='TIE'?'tie':aWinsParam?'a-win':'b-win';
+    const winnerA=aWinsParam?'winner':bWinsParam?'loser':'';
+    const winnerB=bWinsParam?'winner':aWinsParam?'loser':'';
+    const note=inverted?'lower is better':'';
+ 
+    rowsHtml+=`
+    <div class="h2h-row">
+      <div class="h2h-cell">
+        <div class="h2h-val-wrap">
+          <span class="h2h-val ${winnerA}">${fmt(rawA,p)}<span style="font-size:12px;font-weight:400;color:var(--muted);margin-left:2px;">${p.unit}</span></span>
+          <div class="h2h-bar-row">
+            <div class="h2h-bar-wrap"><div class="h2h-bar" style="width:${barA}%;background:${coA.color};"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="h2h-cell mid">
+        <div class="h2h-param-name">${p.short}</div>
+        ${note?`<div class="h2h-param-note">${note}</div>`:''}
+        <div class="h2h-diff-badge ${badgeClass}" style="margin-top:5px;">${diffLabel}</div>
+      </div>
+      <div class="h2h-cell right-cell">
+        <div class="h2h-val-wrap" style="align-items:flex-end;">
+          <span class="h2h-val ${winnerB}">${fmt(rawB,p)}<span style="font-size:12px;font-weight:400;color:var(--muted);margin-left:2px;">${p.unit}</span></span>
+          <div class="h2h-bar-row" style="flex-direction:row-reverse;">
+            <div class="h2h-bar-wrap"><div class="h2h-bar" style="width:${barB}%;background:${coB.color};"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+ 
+  // verdict
+  let verdictClass='',verdictIcon='',verdictMsg='';
+  if(aWins>bWins){
+    verdictClass='';verdictIcon='🏆';
+    verdictMsg=`<strong>${aName}</strong> leads overall, winning <strong>${aWins} of ${PARAMS.length}</strong> parameters with a composite score of <strong>${scoreA}/100</strong> vs ${bName}'s <strong>${scoreB}/100</strong>.`;
+  } else if(bWins>aWins){
+    verdictClass='b-wins';verdictIcon='🏆';
+    verdictMsg=`<strong>${bName}</strong> leads overall, winning <strong>${bWins} of ${PARAMS.length}</strong> parameters with a composite score of <strong>${scoreB}/100</strong> vs ${aName}'s <strong>${scoreA}/100</strong>.`;
+  } else {
+    verdictClass='tie-verdict';verdictIcon='🤝';
+    verdictMsg=`It's a close match — both companies win <strong>${aWins}</strong> parameters each. Composite scores: <strong>${aName} ${scoreA}</strong> vs <strong>${bName} ${scoreB}</strong>.`;
+  }
+ 
+  body.innerHTML=`
+    <div class="h2h-header">
+      <div class="h2h-co-header left">
+        <div class="h2h-co-av" style="background:${coA.color}">${ini(aName)}</div>
+        <div class="h2h-co-info">
+          <div class="h2h-co-name">${aName}</div>
+          <div class="h2h-co-score">Score ${scoreA}/100</div>
+        </div>
+      </div>
+      <div class="h2h-mid-label">8 parameters</div>
+      <div class="h2h-co-header right">
+        <div class="h2h-co-av" style="background:${coB.color}">${ini(bName)}</div>
+        <div class="h2h-co-info" style="align-items:flex-end;">
+          <div class="h2h-co-name">${bName}</div>
+          <div class="h2h-co-score">Score ${scoreB}/100</div>
+        </div>
+      </div>
+    </div>
+    <div class="h2h-rows">${rowsHtml}</div>
+    <div class="h2h-verdict ${verdictClass}">
+      <div class="h2h-verdict-icon">${verdictIcon}</div>
+      <div class="h2h-verdict-text">${verdictMsg}</div>
+    </div>`;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+refresh();buildFilters();buildParamTabs();buildSug();updateAll();
+setInterval(()=>{refresh();updateAll();},10000);
+ 
+/* ═══════════════════════════════════════
+   PAGE 2 — CANDIDATE ANALYTICS
+═══════════════════════════════════════ */
+let candData=[];      // raw rows from Excel
+let candHeaders=[];   // all column headers
+let candChart=null;
+let candChartType='line';
+ 
+function handleFileUpload(input){if(input.files&&input.files[0])readFile(input.files[0]);}
+function handleDrop(e){const f=e.dataTransfer.files[0];if(f)readFile(f);}
+ 
+function readFile(file){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    let data;
+    let rawHeaders=[];
+    if(file.name.endsWith('.csv')){
+      data=parseCSV(e.target.result);
+      rawHeaders=data.length>0?Object.keys(data[0]):[];
+    } else {
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const range=XLSX.utils.decode_range(ws['!ref']||'A1');
+      // Headers are in ROW 2 (index 1), data starts from ROW 3 (index 2)
+      const headerRowIdx=1;
+      const dataStartRowIdx=2;
+      // Extract headers from row 2
+      for(let c=range.s.c;c<=range.e.c;c++){
+        const cell=ws[XLSX.utils.encode_cell({r:headerRowIdx,c})];
+        const val=cell?String(cell.v).trim():'';
+        if(val && !val.startsWith('__EMPTY') && val!=='undefined' && val!=='')
+          rawHeaders.push(val);
+      }
+      // Parse data rows starting from row 3
+      data=[];
+      for(let r=dataStartRowIdx;r<=range.e.r;r++){
+        const row={};
+        let hasData=false;
+        rawHeaders.forEach((h,ci)=>{
+          const cell=ws[XLSX.utils.encode_cell({r,c:range.s.c+ci})];
+          const val=cell?cell.v:'';
+          row[h]=val;
+          if(val!==''&&val!==null&&val!==undefined)hasData=true;
+        });
+        if(hasData)data.push(row);
+      }
+    }
+    if(!data||data.length===0){alert('The file appears to be empty or could not be parsed.');return;}
+    // Final cleanup — remove any headers that are blank or XLSX artifacts
+    rawHeaders=rawHeaders.filter(h=>h&&!h.startsWith('__EMPTY')&&h!=='undefined'&&h.trim()!=='');
+    if(rawHeaders.length===0){
+      // fallback: use object keys from first row, still cleaned
+      rawHeaders=Object.keys(data[0]).filter(h=>h&&!h.startsWith('__EMPTY')&&h.trim()!=='');
+    }
+    candData=data;
+    candHeaders=rawHeaders;
+    document.getElementById('upload-zone-wrap').style.display='none';
+    document.getElementById('cand-analytics').style.display='block';
+    document.getElementById('cand-sub').textContent=`${data.length} candidates · ${candHeaders.length} fields`;
+    document.getElementById('cand-file-info').textContent=`${file.name} · ${data.length} rows`;
+    populatePriorities();
+    renderTable(data);
+  };
+  if(file.name.endsWith('.csv'))reader.readAsText(file);
+  else reader.readAsArrayBuffer(file);
+}
+ 
+function parseCSV(text){
+  const lines=text.trim().split('\n');
+  const headers=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line=>{
+    const vals=line.split(',').map(v=>v.trim().replace(/^"|"$/g,''));
+    const obj={};
+    headers.forEach((h,i)=>{obj[h]=vals[i]||'';});
+    return obj;
+  });
+}
+ 
+// ── Preset combinations ──
+const PRESETS = [
+  {
+    id: 'availability',
+    icon: '🎯',
+    label: 'Availability Overview',
+    desc: 'Who is ready to hire right now?',
+    p1: 'Looking Status', p2: 'Function', p3: 'Visa Status',
+  },
+  {
+    id: 'specialization',
+    icon: '🏭',
+    label: 'Industry Specialization',
+    desc: 'What industries do candidates cover?',
+    p1: 'Primary Vertical', p2: 'Primary Horizontal', p3: 'Buyer Level',
+  },
+  {
+    id: 'sourcing',
+    icon: '📥',
+    label: 'Sourcing & Rating',
+    desc: 'Where are candidates coming from and how are they rated?',
+    p1: 'Source', p2: 'Recruiter Rating', p3: 'Looking Status',
+  },
+  {
+    id: 'salesperson',
+    icon: '💼',
+    label: 'Sales Profile',
+    desc: 'What type of sales roles do candidates fill?',
+    p1: 'Sales Motion', p2: 'Function', p3: 'Buyer Level',
+  },
+  {
+    id: 'location',
+    icon: '📍',
+    label: 'Location & Mobility',
+    desc: 'Where are candidates and can they relocate?',
+    p1: 'Timezone', p2: 'Open to Relocate', p3: 'Work Mode Pref',
+  },
+  {
+    id: 'compensation',
+    icon: '💰',
+    label: 'Work Preferences',
+    desc: 'Remote vs hybrid vs relocation preferences',
+    p1: 'Work Mode Pref', p2: 'Open to Relocate', p3: 'Looking Status',
+  },
+];
+ 
+function populatePriorities(){
+  buildPresetBar();
+  applyPreset(PRESETS[0]);
+}
+ 
+function buildPresetBar(){
+  const el = document.getElementById('preset-bar');
+  if(!el) return;
+  el.innerHTML = '';
+  PRESETS.forEach((p,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn' + (i===0 ? ' active' : '');
+    btn.id = 'preset-' + p.id;
+    btn.innerHTML = `<span class="preset-icon">${p.icon}</span><div class="preset-text"><div class="preset-label">${p.label}</div><div class="preset-desc">${p.desc}</div></div>`;
+    btn.onclick = () => {
+      document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      applyPreset(p);
+    };
+    el.appendChild(btn);
+  });
+}
+ 
+function applyPreset(preset){
+  // Build all options first (no preselect), then set .value directly — most reliable approach
+  buildPrioSelect('prio1', candHeaders, []);
+  document.getElementById('prio1').value = preset.p1;
+ 
+  buildPrioSelect('prio2', candHeaders, [preset.p1]);
+  document.getElementById('prio2').value = preset.p2;
+  document.getElementById('prio2').disabled = false;
+ 
+  buildPrioSelect('prio3', candHeaders, [preset.p1, preset.p2]);
+  document.getElementById('prio3').value = preset.p3;
+  document.getElementById('prio3').disabled = false;
+ 
+  updateSidebarLabels();
+  renderCandChart();
+}
+ 
+function updateSidebarLabels(){
+  document.getElementById('p1-val-display').textContent = document.getElementById('prio1').value || 'Not set';
+  document.getElementById('p2-val-display').textContent = document.getElementById('prio2').value || 'Not set';
+  document.getElementById('p3-val-display').textContent = document.getElementById('prio3').value || 'Not set';
+}
+ 
+// Build a <select> with filtered headers. Selection is handled by caller via .value
+function buildPrioSelect(id, headers, exclude){
+  const sel = document.getElementById(id);
+  sel.innerHTML = '<option value="">— Select field —</option>';
+  headers.filter(h => !exclude.includes(h)).forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h; opt.textContent = h;
+    sel.appendChild(opt);
+  });
+  sel.disabled = false;
+}
+ 
+function onPriorityChange(){
+  const p1=document.getElementById('prio1').value;
+  const p2=document.getElementById('prio2').value;
+  const p3=document.getElementById('prio3').value;
+ 
+  // Rebuild P2 options (exclude P1), restore previous P2 value if still available
+  if(p1){
+    buildPrioSelect('prio2', candHeaders, [p1]);
+    document.getElementById('prio2').value = p2; // restore if still in list
+    document.getElementById('prio2').disabled = false;
+  } else {
+    document.getElementById('prio2').innerHTML='<option value="">— Select Priority 1 first —</option>';
+    document.getElementById('prio2').disabled = true;
+    document.getElementById('prio3').innerHTML='<option value="">— Select Priority 2 first —</option>';
+    document.getElementById('prio3').disabled = true;
+  }
+ 
+  // Rebuild P3 options (exclude P1 + P2), restore previous P3 value if still available
+  const newP2 = document.getElementById('prio2').value;
+  if(p1 && newP2){
+    buildPrioSelect('prio3', candHeaders, [p1, newP2]);
+    document.getElementById('prio3').value = p3; // restore if still in list
+    document.getElementById('prio3').disabled = false;
+  } else {
+    document.getElementById('prio3').innerHTML='<option value="">— Select Priority 2 first —</option>';
+    document.getElementById('prio3').disabled = true;
+  }
+ 
+  updateSidebarLabels();
+ 
+  // Render chart if at least P1 selected
+  if(p1) renderCandChart();
+  else clearCandChart();
+}
+ 
+function clearCandChart(){
+  if(candChart){candChart.destroy();candChart=null;}
+  document.getElementById('cand-chart-title').textContent='Candidate Distribution';
+  document.getElementById('cand-chart-sub').textContent='Select priority filters above to visualise candidate data';
+}
+ 
+const CAND_COLORS=['#3b6ff6','#059669','#dc2626','#7c3aed','#d97706','#0891b2','#be185d','#65a30d','#9333ea','#0d9488','#ea580c','#2563eb'];
+ 
+function renderCandChart(){
+  const p1=document.getElementById('prio1').value;
+  const p2=document.getElementById('prio2').value;
+  const p3=document.getElementById('prio3').value;
+  if(!p1)return;
+ 
+  // ── All three priorities work together ──
+  // P1 → X-axis (categories)
+  // P2 → Lines/series (each unique P2 value = one line)
+  // P3 → Each unique P3 value creates a SEPARATE dataset group
+  //       Line labels become "P2value | P3value" so all 3 are visible in the legend
+ 
+  // Get unique values for each priority
+  const p1Vals=[...new Set(candData.map(r=>String(r[p1]||'(blank)')))].sort();
+  const p2Vals=p2?[...new Set(candData.map(r=>String(r[p2]||'(blank)')))].sort():[];
+  const p3Vals=p3?[...new Set(candData.map(r=>String(r[p3]||'(blank)')))].sort():[];
+ 
+  const labels=p1Vals; // X-axis
+  let datasets=[];
+  let title='';
+  let sub='';
+  let colorIdx=0;
+ 
+  if(p2 && p3){
+    // All 3 active: each line = one P2 × P3 combination
+    // e.g. "Hybrid | Actively Looking", "Hybrid | Not Looking"
+    p3Vals.forEach(v3=>{
+      p2Vals.forEach(v2=>{
+        const data=labels.map(l=>
+          candData.filter(r=>
+            String(r[p1]||'(blank)')===l &&
+            String(r[p2]||'(blank)')===v2 &&
+            String(r[p3]||'(blank)')===v3
+          ).length
+        );
+        // Only add line if it has at least one non-zero value
+        if(data.some(d=>d>0)){
+          const col=CAND_COLORS[colorIdx%CAND_COLORS.length];
+          datasets.push({
+            label:`${v2}  |  ${v3}`,
+            data,
+            borderColor:col,
+            backgroundColor:col+'22',
+            borderWidth:2.5,
+            pointRadius:5,pointHoverRadius:7,
+            tension:.35,fill:candChartType==='line',
+          });
+          colorIdx++;
+        }
+      });
+    });
+    title=`${p1} × ${p2} × ${p3}`;
+    sub=`Each line = one combination of ${p2} (P2) and ${p3} (P3), plotted across ${p1} (P1)`;
+ 
+  } else if(p2){
+    // P1 + P2 only
+    p2Vals.forEach(v2=>{
+      const data=labels.map(l=>
+        candData.filter(r=>
+          String(r[p1]||'(blank)')===l &&
+          String(r[p2]||'(blank)')===v2
+        ).length
+      );
+      if(data.some(d=>d>0)){
+        const col=CAND_COLORS[colorIdx%CAND_COLORS.length];
+        datasets.push({
+          label:v2,
+          data,
+          borderColor:col,
+          backgroundColor:col+'22',
+          borderWidth:2.5,
+          pointRadius:5,pointHoverRadius:7,
+          tension:.35,fill:candChartType==='line',
+        });
+        colorIdx++;
+      }
+    });
+    title=`${p1} × ${p2}`;
+    sub=`Each line = one ${p2} value, plotted across ${p1} categories`;
+ 
+  } else {
+    // P1 only
+    const data=labels.map(l=>candData.filter(r=>String(r[p1]||'(blank)')===l).length);
+    datasets=[{
+      label:`Count by ${p1}`,
+      data,
+      borderColor:'#3b6ff6',
+      backgroundColor:'#3b6ff622',
+      borderWidth:2.5,
+      pointRadius:5,pointHoverRadius:7,
+      tension:.35,fill:candChartType==='line',
+    }];
+    title=`Distribution by ${p1}`;
+    sub=`Total candidates per ${p1} value`;
+  }
+ 
+  document.getElementById('cand-chart-title').textContent=title;
+  document.getElementById('cand-chart-sub').textContent=sub;
+ 
+  // Table: show only rows that have values in ALL selected priority columns
+  const filteredRows=candData.filter(row=>{
+    const v1=row[p1]!==undefined&&row[p1]!==''&&row[p1]!==null;
+    const v2=p2?(row[p2]!==undefined&&row[p2]!==''&&row[p2]!==null):true;
+    const v3=p3?(row[p3]!==undefined&&row[p3]!==''&&row[p3]!==null):true;
+    return v1&&v2&&v3;
+  });
+ 
+  const priorityCols=[p1,p2,p3].filter(Boolean);
+  const otherCols=candHeaders.filter(h=>!priorityCols.includes(h));
+  renderTable(filteredRows,[...priorityCols,...otherCols]);
+ 
+  const grid='rgba(0,0,0,0.05)',tick='#9ca3af';
+  const isRadar=candChartType==='radar';
+  const opts={
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:true,position:'top',labels:{font:{family:"'Inter',sans-serif",size:12},boxWidth:14,padding:16}},
+      tooltip:{backgroundColor:'#fff',borderColor:'#e4e7f0',borderWidth:1,titleColor:'#111827',bodyColor:'#6b7280',padding:12,cornerRadius:10,titleFont:{family:"'Inter',sans-serif",weight:'600',size:12},bodyFont:{family:"'Inter',sans-serif",size:12}}
+    },
+    scales: isRadar ? {r:{ticks:{backdropColor:'transparent',color:tick,font:{size:10}},grid:{color:'rgba(0,0,0,0.07)'},pointLabels:{font:{size:12,family:"'Inter',sans-serif",weight:'600'},color:'#374151'}}} : {
+      x:{grid:{color:grid},ticks:{color:tick,font:{size:11,family:"'Inter',sans-serif"}}},
+      y:{grid:{color:grid},ticks:{color:tick,font:{size:11,family:"'JetBrains Mono',monospace"},beginAtZero:true}}
+    }
+  };
+ 
+  if(candChart){candChart.destroy();candChart=null;}
+  candChart=new Chart(document.getElementById('candChart'),{type:candChartType,data:{labels,datasets},options:opts});
+}
+ 
+function setCandChartType(type,btn){
+  candChartType=type;
+  document.getElementById('chart-type-tabs').querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(document.getElementById('prio1').value)renderCandChart();
+}
+ 
+function renderTable(data, customHeaders){
+  const thead=document.getElementById('cand-thead');
+  const tbody=document.getElementById('cand-tbody');
+  const headers = customHeaders || (candHeaders.length>0 ? candHeaders : Object.keys(data[0]||{}).filter(h=>h&&!h.startsWith('__EMPTY')&&h.trim()!==''));
+  if(!data || data.length===0){
+    thead.innerHTML=`<tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr>`;
+    tbody.innerHTML=`<tr><td colspan="${headers.length}" style="text-align:center;padding:24px;color:var(--muted);">No records match the selected filters.</td></tr>`;
+    document.getElementById('tbl-count').textContent='0 records';
+    return;
+  }
+ 
+  // Highlight priority columns with a subtle badge in header
+  const p1=document.getElementById('prio1')?.value;
+  const p2=document.getElementById('prio2')?.value;
+  const p3=document.getElementById('prio3')?.value;
+  thead.innerHTML=`<tr>${headers.map(h=>{
+    let badge='';
+    if(h===p1) badge=`<span style="margin-left:5px;font-size:9px;padding:1px 5px;background:#3b6ff6;color:#fff;border-radius:4px;font-weight:700;">P1</span>`;
+    else if(h===p2) badge=`<span style="margin-left:5px;font-size:9px;padding:1px 5px;background:#7c3aed;color:#fff;border-radius:4px;font-weight:700;">P2</span>`;
+    else if(h===p3) badge=`<span style="margin-left:5px;font-size:9px;padding:1px 5px;background:#059669;color:#fff;border-radius:4px;font-weight:700;">P3</span>`;
+    return `<th>${h}${badge}</th>`;
+  }).join('')}</tr>`;
+ 
+  tbody.innerHTML=data.slice(0,200).map(row=>`<tr>${headers.map(h=>`<td>${row[h]??''}</td>`).join('')}</tr>`).join('');
+  document.getElementById('tbl-count').textContent=`${data.length} record${data.length!==1?'s':''}${data.length>200?' (showing first 200)':''}`;
+}
+</script>
+</body>
+</html>
